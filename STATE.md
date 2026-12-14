@@ -1,0 +1,84 @@
+# STATE: where we are right now
+
+Last updated: 2026-12-14
+
+## Project
+
+- Name: `entech-churnrisk`.
+- Goal: an autonomous customer churn risk detector for Entech (Synthreo partner, MSP), running on
+  Synthreo Pylon and alerting on potential churn as it finds it. Full charter in D-004.
+- Location: `/Users/jyhirth/Documents/GitHub/entech-churnrisk`
+- Git: local repository initialized 2026-12-14 with the whole spine in one commit (`07cb44b`).
+  **Pushed 2026-12-14**: the remote is `Entech-Support/-entech-churnrisk` on branch `main`, created
+  by Zach. The name carries a leading hyphen, which is a typo worth correcting at the remote.
+- Hard constraint
+
+Phase 2 was read-only discovery. **Phase 3 is approved 2026-12-14 (D-024): ConnectWise only, shadow
+mode, no writes anywhere.** No contact with a customer, no alert to an account manager, nothing sent
+except the weekly digest to Jeff.
+
+## Current phase
+
+Phase 3: build. Phase 2 is almost closed: four of the six facts are answered, the departures list is
+final, and two facts remain (SmileBack history, the sending mailbox).
+
+## Active task
+
+Zach builds `PHASE2-KICKOFF.md` section 8 in Entech's tenant, in the order at 8.7.
+
+## Next step
+
+1. Create the private GitHub repository and push the spine (D-017). Done 2026-12-14.
+2. SmileBack: generate the Client ID and Secret, run one dated Swagger call reaching back 12 months,
+   and record whether the history is there. Mark it confirmed in `NOTES.md`.
+3. Record which mailbox sends the Monday digest: Zach's own, or a shared one.
+4. Build in the order at section 8.7: the five tables, the collector checked by hand on one customer,
+   then the 48 departed plus 20 active, then the score, then the backtest and tuning, digest last.
+5. Crosswalk on `cwm_id`, never on names (see `NOTES.md`, crosswalk). 33 of the 48 departed have a
+   HubSpot record and 15 do not; CWM id 38279 is duplicated across two HubSpot records, so a duplicate
+   rule is needed.
+
+## Blockers
+
+None for planning or for the spine. For building: the solution runs in Entech's tenant (D-007), which
+no agent here can reach (the Pylon MCP here is Synthreo's tenant, Jeff's own connections). Zach
+Johonnett builds and runs it (D-008, D-011).
+
+## Open questions (for the operator)
+
+No open operator questions as of 2026-12-14.
+
+The follow-ups that remain are Phase 2 discoveries for Zach, not operator decisions, and each gets
+recorded in `NOTES.md` marked confirmed with evidence.
+
+## Last session
+
+2026-12-14 (session 7): Jeff approved Phase 3 (D-024) on a scope of ConnectWise only, shadow mode, no
+writes anywhere, and the Phase 3 build guide was written as section 8 of `PHASE2-KICKOFF.md`. The
+crosswalk was started against live systems and found that HubSpot's company object carries a `cwm_id`
+property, so a CWM company joins to its HubSpot record on that number with no fuzzy matching; 33 of
+the 48 departed companies have a HubSpot record and 15 do not, and CWM id 38279 is carried by two
+different HubSpot records. The active CWM book was read at 1,541 companies.
+
+Session 6 (2026-12-14): the 48 departed companies were confirmed by Jeff as the backtest set (D-023),
+and `entech_departed_customers.xlsx` was handed over with 48 companies and 117 cancelled agreements.
+Session 5 (2026-12-07): MRR settled from invoices (D-020); HubSpot email ruled unreadable; ToS signal
+dropped (D-021).
+
+## Session log
+
+Append one line per session: date, what was done, where it left off.
+
+- 2026-11-02: Spine created. Next: project planning.
+- 2026-11-02: Goal recorded, Pylon explored, architecture proposed (D-006). Next: Jeff reviews D-006.
+- 2026-11-02: Jeff approved D-006 as proposed; status set to Active. Next: open questions 2 to 8.
+- 2026-11-02: Jeff ruled it runs in Entech's own tenant (D-007). Next: execution owner and build route.
+- 2026-11-02: Jeff ruled an Entech user builds it (D-008). Next: name that user; open questions 3 to 8.
+- 2026-11-02: Builder not decided yet. Jeff ruled each AM connects their own M365 (D-009). Next: question 4 (HubSpot ToS).
+- 2026-11-02: ToS tracking unknown. Jeff ruled alerts go to the AM plus a weekly CEO digest (D-010). Next: alert channel.
+- 2026-11-23: Closed questions 2 to 7: builder and execution owner Zach Johonnett (D-011), no mailbox scanning (D-012), email alerts (D-013), attachment rate against MRR (D-014). Next: question 8 and success criteria.
+- 2026-11-30: Phase 2 kickoff and build guidance written (`PHASE2-KICKOFF.md`). Next: Jeff sets the success thresholds, the churn definition, and approves Phase 2.
+- 2026-12-07: MRR settled from invoices (D-020); HubSpot email ruled unreadable; ToS signal dropped (D-021). Next: ScalePad operations, then SmileBack history.
+- 2026-12-14: 48 departures confirmed as the backtest set (D-023), spreadsheet handed over. Next: SmileBack history.
+- 2026-12-14: Phase 3 approved, CWM only, shadow mode (D-024); build guide written as section 8. Crosswalk started: join on `cwm_id`, 33 of 48 departed matched. Next: create the repository, close SmileBack and the sending mailbox, then build section 8.7 step 1.
+- 2026-12-14: Spine pushed to `Entech-Support/-entech-churnrisk` on branch `main`.
