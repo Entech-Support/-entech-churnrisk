@@ -279,8 +279,10 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   33. The other 15 have no HubSpot company at all, which caps HubSpot-based coverage on the backtest at
   69% before any signal is computed.
 - 2026-12-14 (data quality, same search): CWM id 38279 is carried by two different HubSpot records,
-  `Silver Rock Enterprises, Inc.` and `MedConnectUSA`. Any join on `cwm_id` needs a rule for a duplicate:
-  take the record whose last-modified date is newest, or refuse to match and flag it.
+  `Silver Rock Enterprises, Inc.` and `MedConnectUSA`. The rule for a duplicate is settled by D-025 and
+  section 8.9 of `PHASE2-KICKOFF.md`. The newest-record shortcut first suggested in this line is
+  superseded: the records behind a shared id are usually different companies, so newest wins would
+  attach the wrong one's activity to the customer.
 - 2026-12-14 (method): the active CWM book is 1,541 companies (1,475 `2. Active`, 66 `3. Active
   (Note)`), read in two pages of the CWM company list. HubSpot's company list is larger than 2,000 and
   was only partly read, so the active-book side of the crosswalk needs either the remaining pages or the
