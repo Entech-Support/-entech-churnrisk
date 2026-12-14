@@ -8,10 +8,13 @@ Last updated: 2026-12-14
 - Goal: an autonomous customer churn risk detector for Entech (Synthreo partner, MSP), running on
   Synthreo Pylon and alerting on potential churn as it finds it. Full charter in D-004.
 - Location: `/Users/jyhirth/Documents/GitHub/entech-churnrisk`
-- Git: local repository initialized 2026-12-14 with the whole spine in one commit (`07cb44b`).
-  **Pushed 2026-12-14**: the remote is `Entech-Support/-entech-churnrisk` on branch `main`, created
-  by Zach. The name carries a leading hyphen, which is a typo worth correcting at the remote.
-- Hard constraint
+- Git: local repository initialized 2026-12-14 (`07cb44b`), and the whole spine is pushed to the
+  private repository `Entech-Support/-entech-churnrisk`, branch `main`. The repository name carries a
+  stray leading hyphen; rename it to `entech-churnrisk` before anyone clones. The GitHub connection is
+  a GitHub App installation and it answered 403 `Resource not accessible by integration` on repository
+  creation, so the repository was created by hand and every file pushed through the connector.
+
+## Hard constraint
 
 Phase 2 was read-only discovery. **Phase 3 is approved 2026-12-14 (D-024): ConnectWise only, shadow
 mode, no writes anywhere.** No contact with a customer, no alert to an account manager, nothing sent
@@ -28,15 +31,17 @@ Zach builds `PHASE2-KICKOFF.md` section 8 in Entech's tenant, in the order at 8.
 
 ## Next step
 
-1. Create the private GitHub repository and push the spine (D-017). Done 2026-12-14.
+1. Rename the repository from `-entech-churnrisk` to `entech-churnrisk` before anyone clones (D-017
+   is otherwise satisfied: the spine is in GitHub and it is the master).
 2. SmileBack: generate the Client ID and Secret, run one dated Swagger call reaching back 12 months,
    and record whether the history is there. Mark it confirmed in `NOTES.md`.
 3. Record which mailbox sends the Monday digest: Zach's own, or a shared one.
 4. Build in the order at section 8.7: the five tables, the collector checked by hand on one customer,
    then the 48 departed plus 20 active, then the score, then the backtest and tuning, digest last.
-5. Crosswalk on `cwm_id`, never on names (see `NOTES.md`, crosswalk). 33 of the 48 departed have a
-   HubSpot record and 15 do not; CWM id 38279 is duplicated across two HubSpot records, so a duplicate
-   rule is needed.
+5. Crosswalk: done for the active book on 2026-12-14 (`entech_hubspot_crosswalk.xlsx`). Join on
+   `cwm_id`, never on names. 542 of 1,541 active customers have a HubSpot record and 999 do not; 33 of
+   the 48 departed have one. 153 cwm_id values are duplicated across HubSpot records, so a duplicate
+   rule is still needed before the HubSpot collector is built.
 
 ## Blockers
 
@@ -60,6 +65,10 @@ property, so a CWM company joins to its HubSpot record on that number with no fu
 the 48 departed companies have a HubSpot record and 15 do not, and CWM id 38279 is carried by two
 different HubSpot records. The active CWM book was read at 1,541 companies.
 
+Session 8 (2026-12-14): the active-book crosswalk was finished: 542 of 1,541 active customers carry
+a `cwm_id` in HubSpot and 999 do not, and 153 cwm_id values are duplicated across HubSpot records.
+`entech_hubspot_crosswalk.xlsx` holds the result. Session 7 wrote the Phase 3 build guide.
+
 Session 6 (2026-12-14): the 48 departed companies were confirmed by Jeff as the backtest set (D-023),
 and `entech_departed_customers.xlsx` was handed over with 48 companies and 117 cancelled agreements.
 Session 5 (2026-12-07): MRR settled from invoices (D-020); HubSpot email ruled unreadable; ToS signal
@@ -81,4 +90,4 @@ Append one line per session: date, what was done, where it left off.
 - 2026-12-07: MRR settled from invoices (D-020); HubSpot email ruled unreadable; ToS signal dropped (D-021). Next: ScalePad operations, then SmileBack history.
 - 2026-12-14: 48 departures confirmed as the backtest set (D-023), spreadsheet handed over. Next: SmileBack history.
 - 2026-12-14: Phase 3 approved, CWM only, shadow mode (D-024); build guide written as section 8. Crosswalk started: join on `cwm_id`, 33 of 48 departed matched. Next: create the repository, close SmileBack and the sending mailbox, then build section 8.7 step 1.
-- 2026-12-14: Spine pushed to `Entech-Support/-entech-churnrisk` on branch `main`.
+- 2026-12-14: Crosswalk finished for all 1,541 active customers (542 matched on `cwm_id`, 999 without a HubSpot record, 153 duplicate cwm_ids). Next: rename the repository, close SmileBack and the sending mailbox, then section 8.7 step 1.
