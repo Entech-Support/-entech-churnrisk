@@ -123,7 +123,17 @@ one remains open:
   completed years since purchase, assets due for replacement, and warranties expired or expiring,
   each with counts and the window it uses. It needs a paid Lifecycle Manager subscription, which
   Entech has to confirm, and age bands only exist where purchase dates are populated.
-- OPEN: does SmileBack's API return 12 months of response history?
+- PARTLY ANSWERED 2026-12-14: the route exists and works, but the depth is still unproven. SmileBack is
+  not a connector here; it is reached through a published Pylon workflow, "Smileback reviews - token and
+  list", which authenticated, pulled review rows and succeeded in 9.5 seconds when it ran on 2026-12-14
+  at 13:36 Eastern. Each row carries id, agent, rating, status, ticket, comment, company, contact,
+  rated_on and permalink, which is every field the signal needs. But the run returned exactly 100 rows
+  from a single reviews call with no paging step, so it is one page and not 12 months, and all 100 rows
+  carried rating 1, which may be a filter on the worst reviews rather than the whole book. Two things
+  settle it: a dated call reaching back 12 months, and a second page. One design consequence is already
+  clear, and it is not small: the review carries the customer as a name, never as a CWM id, so under
+  D-025 these rows cannot be attached to a customer until Zach records an identifier on the review or
+  Jeff agrees a mapping rule.
 - ANSWERED 2026-11-30 (D-016), confirmed 2026-12-11 (D-022) and closed 2026-12-14 (D-023): a churn
   is a full departure, where nothing live is left standing. A single cancelled agreement does not
   count, whether the customer replaced the service or simply stopped needing it. The test yields 48

@@ -33,8 +33,11 @@ Zach builds `PHASE2-KICKOFF.md` section 8 in Entech's tenant, in the order at 8.
 
 1. Rename the repository from `-entech-churnrisk` to `entech-churnrisk` before anyone clones (D-017
    is otherwise satisfied: the spine is in GitHub and it is the master).
-2. SmileBack: generate the Client ID and Secret, run one dated Swagger call reaching back 12 months,
-   and record whether the history is there. Mark it confirmed in `NOTES.md`.
+2. SmileBack: the route is a working Pylon workflow, not a connector, and it has been read (NOTES,
+   2026-12-14). It returns a single page of 100 reviews with every field the signal needs, so what is
+   left is the depth: one dated call reaching back 12 months, and a second page. Separately, the review
+   carries the customer as a name and D-025 refuses name-only matching, so an identifier or a mapping
+   rule is needed before SmileBack rows can reach a score.
 3. Record which mailbox sends the Monday digest: Zach's own, or a shared one.
 4. Build in the order at section 8.7: the five tables, the collector checked by hand on one customer,
    then the 48 departed plus 20 active, then the score, then the backtest and tuning, digest last. The
@@ -102,3 +105,4 @@ Append one line per session: date, what was done, where it left off.
 - 2026-12-14: Sections 8.9 (the cwm_id duplicate rule, D-025) and 8.10 (the five tables, column by column with Pylon types) written. Next: Zach creates the tables from 8.10, then the collector on one customer.
 - 2026-12-14: Section 8.11 written: seven bulk reads, eight signal formulas with their null conditions, and the unrated band for a thin read. Next: Zach creates the tables (8.10), then builds the collector (8.11) and checks MRR by hand on one customer.
 - 2026-12-14: Section 8.12 written: the points index, its seven scored signals, the fixed denominator and the provisional v0 bands. Next: Jeff or Zach confirms D-025, then Zach creates the tables (8.10) and builds the collector (8.11). SmileBack is still open and blocked on access to the artifact.
+- 2026-12-14: SmileBack found in this tenant as the workflow 'Smileback reviews - token and list'; its last run returned 100 reviews with company, rated_on, rating and comment, one page, no paging. Depth still unproven. Next: a dated 12-month call and a second page, plus a decision on the name-to-customer mapping.

@@ -340,3 +340,22 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   are provisional and exist only so the first backtest has something to measure. The tuned numbers and
   the recall and lead time they produced go into DECISIONS.md together, and the version string rides on
   every scores row so an old score can still be reproduced.
+- 2026-12-14 (confirmed, the tenant's own workflow list and one run trace): **SmileBack is reachable in
+  this tenant, but through a Pylon workflow rather than a connector.** The workflow is "Smileback
+  reviews - token and list", workflowId 01a25241-f3a5-7b16-b1ac-788444b8acc6, published v12,
+  company-owned, execution owner Stephen Tracy (stephen@entechus.com), enabled. Its last run,
+  2026-12-14 18:36 UTC, was started from a session and succeeded in 9.5 seconds across ten steps:
+  input, a token call, a reviews call, a count call, two code steps, an artifact step and an output.
+- 2026-12-14 (confirmed, same trace): the run returned exactly **100 review rows**, each with id, agent,
+  rating, status, ticket, comment, company, contact, rated_on and permalink. All 100 carried rating 1
+  and 24 carried a comment. There is one reviews step and no paging loop, so 100 is a single page and
+  not the history: **the 12-month question is still open**, and this run does not settle it. The
+  artifact step also writes a CSAT page into the Library under its execution owner, which is why the
+  linked item 199627 is unreadable from this session.
+- 2026-12-14 (design consequence, needs a decision): a SmileBack review carries the customer as a
+  **name**, never as a CWM id. D-025 refuses name-only matching, so SmileBack rows cannot be attached
+  to a customer until Zach records an identifier on the review or Jeff agrees a mapping rule. Do not
+  fudge this one: attaching reviews by name is how the wrong customer's CSAT lands in a score.
+- 2026-12-14 (method): execution output is redacted in the trace (field values show as redacted with a
+  character count). Reading it un-redacted needs `workflow_reveal_execution`, a tenant-administrator
+  role, and it writes an audit record. Not used here, and not needed to answer the shape question.
