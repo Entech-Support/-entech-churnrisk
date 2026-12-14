@@ -409,8 +409,9 @@ a page comes back short, because the 100-row cap has already truncated one pull 
 A signal that cannot be computed writes null and a short reason in value_text. It never writes zero,
 because a zero is a fact about the customer and a null is a fact about the read, and the difference
 decides whether the 95% coverage measure in D-015 is telling the truth. The same rule applies at the
-end of a run: a customer with fewer than six of the eight signals computed is written to scores with
-band unrated rather than scored, so a thin read shows up as a gap instead of a confident green.
+end of a run: a customer whose read came back thin is written to scores with band unrated rather than
+scored, so a gap shows up as a gap instead of a confident green. Section 8.12 sets that floor
+precisely: a non-null MRR and at least five of the seven scored signals.
 
 Two open items sit inside this pass and both are answered on the first customer, not by guessing. The
 company record as the connector exposes it carries no account manager field: its fields are identifier,
@@ -419,3 +420,62 @@ a custom field read through a custom field condition, or the ticket owner, and w
 recorded before days_since_am_activity means anything. And CWM's own AR aging fields are still
 unconfirmed, which is why aged_balance is derived from invoice balance and due date instead of read from
 a report.
+
+### 8.12 The score, and the cut-offs the backtest tunes
+
+The score is a points index, not a fitted model. Forty-eight churners is far too small a set to train
+on without overfitting, and a model nobody can read would break the explainability criterion on day
+one. So each signal earns points when it crosses a threshold, a customer's score is those points as a
+share of the points available, and the backtest moves the thresholds rather than inventing weights
+from nothing. Every threshold below is a stated prior, which is exactly what a backtest is for: it
+either supports it or shows where it was wrong, and the tuned set is recorded in DECISIONS.md with the
+recall and lead time it produced.
+
+| signal | one point | two points | three points |
+| --- | --- | --- | --- |
+| mrr_mom_pct | MRR down 5% or more | MRR down 15% or more | MRR down 30% or more, including down to zero |
+| aged_balance | Owed 0.25 times monthly MRR or more | Owed 0.5 times monthly MRR or more | Owed a full month of MRR or more |
+| days_since_invoice | 35 days or more | 60 days or more | 90 days or more |
+| days_to_agreement_end | 120 days or fewer | 60 days or fewer | 30 days or fewer |
+| ticket_volume_90d_trend | Change of 25% in either direction | Change of 50% in either direction | A collapse of 75% or more, which is silence |
+| tickets_no_reply | 1 open ticket waiting on us | 3 or more | 5 or more |
+| days_since_am_activity | 45 days or more | 90 days or more | 180 days or more |
+
+MRR itself carries no points, and that is deliberate: it is the qualifier and the yardstick. A
+customer with no MRR has nothing left to lose and is already gone, so it is not scored at all, and a
+customer whose MRR is missing is unrated rather than green. Where MRR exists it sets the size-aware
+thresholds for aged balance, because a 4,000 overdue means nothing to a customer paying 20,000 a month
+and means everything to one paying 2,000. If MRR is present but a balance is not, the score simply
+loses that signal and the available points shrink with it.
+
+Seven signals carry points, twenty-one in all, and the score is points earned divided by twenty-one,
+times one hundred. The denominator stays fixed instead of shrinking to the signals that were readable,
+so missing evidence can never produce a confident red: a customer with only five of the seven readable
+tops out at 71. There is a floor on evidence too. A customer needs a non-null MRR and at least five of
+the seven scored signals to be scored at all, and anything less is written with band unrated, which is
+the rule from 8.11 made precise.
+
+The three drivers are the three signals that earned the most points, ties broken by money first in this
+order: mrr_mom_pct, aged_balance, days_to_agreement_end, days_since_invoice, tickets_no_reply,
+days_since_am_activity, ticket_volume_90d_trend. Each driver is written into scores with the signal_id
+of the row it came from, so a driver that cannot point at a signals row is a defect rather than a
+rounding difference. A customer scoring zero still has three drivers: they are the nearest misses,
+which is what makes a green score reviewable rather than silent.
+
+The bands start provisional and end tuned. Version v0 carries green below 25, amber from 25 to 44, and
+red at 45 and above, and it exists only so the first backtest has something to measure. The tuned
+version replaces those three numbers with the ones that meet recall at 70% inside 90 days while keeping
+alerts per account manager low enough to be read, and the version string goes on every score row so a
+score from last month can still be reproduced. An alert is raised when a customer enters red or amber,
+or rises 15 points or more inside one band, and never twice in the same episode: alerts keeps
+first_flagged_at and the customer has to sit in green for 30 days before a new episode can open. That
+is what stops a wobbling customer from generating a weekly alert forever.
+
+Two things the score is not, and both will be assumed by whoever reads it first. It is not a
+probability: 60 does not mean a 60% chance of leaving, and nothing in the build supports that reading,
+so the digest and any later dashboard say index rather than likelihood. And it is not a prediction
+about the customer's intent, only about Entech's exposure: a customer whose tickets went quiet and
+whose invoices stopped is at risk whether or not they are unhappy. The judge step's text labels are
+recorded as a signals row with source cwm and key note_sentiment, and they earn no points in v0. They
+earn points only after the backtest shows they add recall that the numbers missed, and that change is a
+decision, not a tweak.

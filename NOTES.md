@@ -330,3 +330,13 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   specified, each with its formula, the read it comes from, and the exact condition under which it
   writes null instead of zero. A customer with fewer than six of the eight signals is written with band
   `unrated` rather than scored, so a thin read cannot pass as a confident green.
+- 2026-12-14 (written, section 8.12): the score is a points index, not a fitted model, because 48
+  churners cannot train anything without overfitting. Seven signals carry one to three points each,
+  21 in all, and MRR is the qualifier and the size yardstick rather than a scored signal: no MRR means
+  already gone or unratable, and MRR is what turns an aged balance into a share of a month. The
+  denominator is fixed at 21 so missing evidence cannot produce a confident red, and a customer needs a
+  non-null MRR plus five of the seven scored signals or it is written unrated.
+- 2026-12-14 (design note, worth keeping): v0 bands of green under 25, amber 25 to 44 and red from 45
+  are provisional and exist only so the first backtest has something to measure. The tuned numbers and
+  the recall and lead time they produced go into DECISIONS.md together, and the version string rides on
+  every scores row so an old score can still be reproduced.
