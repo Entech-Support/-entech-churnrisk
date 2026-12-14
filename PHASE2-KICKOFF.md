@@ -244,3 +244,119 @@ The nightly run scores at least 95% of active customers in under 30 minutes. The
 recall and lead time targets, or falls short and the shortfall is written into `DECISIONS.md` with a
 decision about what changes. And the digest arrives with Jeff on two consecutive Mondays, listing
 real customers whose drivers can be traced back to a signals row.
+
+### 8.9 The cwm_id duplicate rule
+
+Twelve of the 542 matched active customers carry a CWM id that more than one HubSpot company also
+carries, and the records are usually not the same company. CWM id 36034, Avast Business (V), is
+carried by Alzheimer's Germ Quest, Paper Airplanes and The CREST Network, three unrelated
+organizations. Taking the newest record, or the first one returned, would attach another company's
+meetings and notes to the customer, and a detector fed the wrong company's activity is worse than one
+with no HubSpot signal at all.
+
+1. Match on the CWM id alone, exactly as stored, and drop any archived HubSpot record before matching.
+   Never match on name or domain without the id.
+2. One HubSpot company carries the id: that is the customer. Write matched, with its HubSpot id.
+3. Several carry it and exactly one of them proves it is the customer, by a domain equal to the CWM
+   website host or a name equal after normalizing case, punctuation and legal suffixes: join that one,
+   write matched, and list the other records as mis-keyed so someone can clear the id in HubSpot.
+4. Several carry it and more than one proves it is the customer, which means the same customer exists
+   twice in HubSpot: read all of them, attribute their activity to the one customer, and queue the
+   merge. Do not keep one and discard the rest, because that loses real notes and meetings.
+5. Several carry it and none of them proves it: do not join. Write ambiguous, score that customer on
+   ConnectWise alone, and list every candidate record with its CWM id for a human to settle.
+6. Whatever the branch, the client row records match_status (matched, ambiguous or missing), a HubSpot
+   id only when the branch is matched, and the candidate ids when it is ambiguous.
+
+Run against the active book on 2026-12-14, the rule resolves nine of the twelve: one record is the
+customer's and the others carry the id by mistake. Two, Depend-O-Drain and Silver Rock Enterprises, are
+the same customer twice in HubSpot, so both records are read as one customer. One, Avast Business (V),
+has three unrelated companies on its id and cannot be joined at all. HubSpot signals therefore reach
+541 of the 1,541 active customers, and the other 1,000 score on ConnectWise alone until a record exists
+or an id is repaired. Clearing those against HubSpot is ten minutes of work by hand and worth doing
+before the HubSpot collector is built.
+
+Two shortcuts are ruled out. Newest-modified wins is not a rule, because for CWM id 36034 the newest
+record belongs to a different organization. And a fuzzy name match is not a rule, because HubSpot
+already carries the CWM id, so matching on names adds risk and no coverage.
+
+Recorded as D-025, status Proposed.
+
+### 8.10 The five tables, exactly
+
+Zach creates one datastore in Entech's tenant and five tables in it, named and typed as below. Pylon's
+datalake types are used, so a column with no type given is text; a type of number carries decimals and
+must not be integer, because MRR has cents. Create the datastore first, then the five tables, then read
+each table's columns back before the collector is pointed at it. The names below are the contract: the
+collector, the score and the digest all refer to these columns, so a rename later means editing three
+places.
+
+**clients**
+
+| column | type | what it holds |
+| --- | --- | --- |
+| client_id | text | CWM company id, exactly as CWM stores it. The business key. |
+| name | text | CWM company name. |
+| status | text | CWM status name, for example 2. Active. |
+| account_manager | text | AM name as it sits on the CWM company record. |
+| am_email | text | AM email. Empty in shadow mode, used once alerts go live. |
+| mrr | number | Latest monthly recurring revenue under D-020, two decimals. |
+| mrr_as_of | datetime | The invoice date the MRR came from. |
+| renewal_date | datetime | Earliest active agreement end date. Null when noEndingDateFlag is set. |
+| updated_at | datetime | When this row was last written. |
+
+**signals**
+
+| column | type | what it holds |
+| --- | --- | --- |
+| signal_id | text | client_id, signal_key and run date joined by a pipe. The business key. |
+| client_id | text | CWM company id. |
+| run_id | text | The workflow execution id, so every row traces to one run. |
+| signal_key | text | One of the signal names in 8.3, for example mrr_mom_pct. |
+| value | number | The number. Null when the signal is text only. |
+| value_text | text | A short label when the signal is text, for example a judge label. |
+| observed_at | datetime | The date the signal describes, not the date of the run. |
+| source | text | cwm today; hubspot, scalepad or smileback when those arrive. |
+| source_ref | text | The CWM record the number came from, for example the invoice id. |
+
+**scores**
+
+| column | type | what it holds |
+| --- | --- | --- |
+| client_id | text | CWM company id, with run_id the business key. |
+| run_id | text | The workflow execution id. |
+| scored_at | datetime | When the score was computed. |
+| score | number | The deterministic number, 0 to 100. |
+| band | text | red, amber or green. |
+| driver_1 | text | The strongest driver, in words. |
+| driver_1_signal_id | text | The signals row driver 1 traces to. Repeat for driver_2 and driver_3. |
+| model_version | text | The cut-off set and weights in force, so a score can be reproduced later. |
+
+**alerts**
+
+| column | type | what it holds |
+| --- | --- | --- |
+| client_id | text | CWM company id. The business key, one row per client. |
+| band | text | red or amber, the band when it was first flagged. |
+| first_flagged_at | datetime | The date it first entered red or amber. Written once, never overwritten. |
+| first_flagged_run_id | text | The run that first flagged it, which the lead time measure needs. |
+| drivers | json | The three drivers and their signal ids as they stood at the first flag. |
+| status | text | open or closed, for the review loop in 8.6. |
+
+**outcomes**
+
+| column | type | what it holds |
+| --- | --- | --- |
+| client_id | text | CWM company id, with outcome_date the business key. |
+| outcome | text | churned, stayed or unknown. |
+| outcome_date | datetime | The cancellation date for a churn, from dateCancelled. |
+| cwm_ref | text | The cancelled agreement ids behind the outcome. |
+| source | text | cwm for a live departure, backtest for the 48. |
+
+Every table is written with upsert on its business key, so a rerun over the same day corrects rows
+instead of duplicating them, which is what makes the backfill and the nightly run share one code path.
+Three rules go with the schema. A row is never deleted to correct it: outcomes keep every departure and
+alerts keep their first date. A driver in scores that has no matching signals row is a defect, not a
+rounding difference, because D-015 explainability rests on that link. And every id is text, never
+integer, because a CWM id that ever loses a digit has to be visible as a string rather than silently
+read as a different number.
