@@ -121,7 +121,7 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   three agreements (Zach's own calculation), is 2,599.44 higher than the same three computed from
   their additions, 21,660.58. Two of the three reconcile to the cent (2,015.33 and 3,254.75). The
   whole gap sits on the managed services agreement, where the screen implies 18,989.94 against
-  16,389.94 from its fifteen addition lines. Sixteen filter and valuation combinations were tested
+  16,390.50 from its fifteen addition lines. Sixteen filter and valuation combinations were tested
   against those lines, including gross seats, included seats and every status, and none reproduces
   the screen figure, so its source is still unexplained. Candidate causes: three lines carry a
   quantity but a zero extended price (21 server seats, 223 Huntress endpoints, 135 EBPP units), or
@@ -132,7 +132,7 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   99.00 more than the same three agreements show on the agreement list, the difference being one
   workstation true-up. The managed services invoice carries 14 product lines, two of which (data
   protection at 2,453.06 and workstation backup at 158.00) are not in the agreement's additions at
-  all.
+  all. The invoice is therefore the only source that reproduces what the customer is actually billed.
 - **HubSpot** (`hubspot`, Synthreo-hosted): CRM objects (companies, contacts, deals, tickets,
   owners, pipelines, properties) and engagements: calls, meetings, notes, tasks, with search.
   **Gap:** no operation for email engagements, marketing email events, link clicks or website
