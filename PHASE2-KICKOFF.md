@@ -360,3 +360,62 @@ alerts keep their first date. A driver in scores that has no matching signals ro
 rounding difference, because D-015 explainability rests on that link. And every id is text, never
 integer, because a CWM id that ever loses a digit has to be visible as a string rather than silently
 read as a different number.
+
+### 8.11 The collector, read by read
+
+Seven reads, in this order, each one a pass over the whole book rather than a loop of seven calls per
+customer. Ticket, invoice and agreement volumes make a per-customer loop impossible inside the 30
+minute budget: bulk reads in date windows, grouped by company id in code, and only the last two passes
+go customer by customer. Every pass pages with a fixed pageSize, orders by id, and keeps reading until
+a page comes back short, because the 100-row cap has already truncated one pull on this project.
+
+1. Companies. cw_company_list_companies, status name Active or Active (Note), fields id, identifier,
+   name, status/name, website, paged and ordered by id. This is the client set: the 1,541 active
+   companies, and the same read run for the 48 departed when the backtest runs.
+2. Agreements. cw_finance_list_agreements, all statuses in the backfill window and active only for a
+   nightly run, fields id, name, company/id, agreementStatus, cancelledFlag, startDate, endDate,
+   noEndingDateFlag, billAmount, billingCycle. Cancelled ones matter only so renewal_date and the
+   backtest can see what was cancelled and when.
+3. Invoices. cw_finance_list_invoices, date inside the last 12 months plus one month, fields id,
+   company/id, agreement/id, date, dueDate, status/name, total, subtotal, balance. The latest closed
+   invoice per agreement is the one that feeds MRR. Then cw_finance_get_invoice on those invoices only,
+   to read the product lines D-020 needs. Confirm on the first customer that the product lines come
+   back on that call before the pass is trusted.
+4. Tickets. cw_service_list_tickets, dateEntered inside the last 24 months, fields id, company/id,
+   dateEntered, closedDate, closedFlag, status/name, owner/identifier, summary. Bulk, grouped by
+   company in code.
+5. Ticket notes. cw_service_list_ticket_notes, only for tickets still open or closed inside the last 90
+   days, fields text, dateCreated, member/id, ticket/id. This is the only text read, and it is the only
+   thing a judge step sees.
+6. Activities and company notes. cw_sales_list_activities and cw_company_list_company_notes,
+   dateEntered inside the last 12 months, for the companies in the client set. This pass is customer by
+   customer, so measure it on 20 customers before running the book: if it threatens the 30 minute
+   budget, batch it by date instead.
+7. Time entries. cw_time_list_time_entries for the same window, as the evidence for the account
+   manager's last logged touch when activities are sparse. A customer with no time entries and no
+   activities is a real signal, not a missing read.
+
+| signal_key | formula | read it comes from | written as null when |
+| --- | --- | --- | --- |
+| mrr | Sum of extPrice on the product lines of each active agreement's latest closed invoice, two decimals, with a tolerance check against that invoice's subtotal | Read 3 | An active agreement has no closed invoice in the window |
+| mrr_mom_pct | (this month's MRR minus last month's) divided by last month's, times 100 | Read 3 | Last month is zero or missing, so a percentage would divide by zero |
+| ticket_volume_90d_trend | Tickets created in the last 90 days divided by tickets created in the 90 days before that, minus 1, times 100 | Read 4 | Both windows are zero, which is a quiet customer and not a trend |
+| tickets_no_reply | Count of open tickets where the newest note is from the customer, or where there is no note at all and the ticket is more than 3 days old | Reads 4 and 5 | The note direction field does not exist on the connection, recorded in value_text |
+| days_since_invoice | Run date minus the date of the most recent invoice of any status for that company | Read 3 | The company has no invoice at all in CWM |
+| days_since_am_activity | Run date minus the latest dateEntered across the AM's activities, company notes and time entries for that company | Reads 6 and 7 | The AM cannot be identified, so there is nobody whose activity to measure |
+| days_to_agreement_end | Earliest endDate among active agreements with noEndingDateFlag false, minus the run date | Read 2 | Every active agreement is open-ended |
+| aged_balance | Sum of invoice balance where dueDate is more than 30 days before the run date | Read 3 | No invoice carries a balance, which is different from a balance of zero |
+
+A signal that cannot be computed writes null and a short reason in value_text. It never writes zero,
+because a zero is a fact about the customer and a null is a fact about the read, and the difference
+decides whether the 95% coverage measure in D-015 is telling the truth. The same rule applies at the
+end of a run: a customer with fewer than six of the eight signals computed is written to scores with
+band unrated rather than scored, so a thin read shows up as a gap instead of a confident green.
+
+Two open items sit inside this pass and both are answered on the first customer, not by guessing. The
+company record as the connector exposes it carries no account manager field: its fields are identifier,
+name, status, address, territory, market, account number, default contact and site. So the AM is either
+a custom field read through a custom field condition, or the ticket owner, and which one has to be
+recorded before days_since_am_activity means anything. And CWM's own AR aging fields are still
+unconfirmed, which is why aged_balance is derived from invoice balance and due date instead of read from
+a report.
