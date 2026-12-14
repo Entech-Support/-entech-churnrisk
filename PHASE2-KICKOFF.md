@@ -1,0 +1,246 @@
+# Entech Churn Risk Detector: What Has to Happen Next
+
+Written 2026-11-30 for Jeff Hirth and Zach Johonnett. This is build guidance, not a build. Jeff
+approved Phase 2 on 2026-11-30 (D-018), which covers connections and read-only sample pulls. D-005
+still forbids building anything until Phase 3 gets its own approval.
+
+## Where things stand
+
+Phase 1 is closed. The architecture (D-006) was approved 2026-11-02; questions 2 to 7 were answered
+on 2026-11-23 (D-011 to D-014); and the success criteria, the churn definition, version control and
+the approval to start Phase 2 were all settled on 2026-11-30 (D-015 to D-018).
+
+Nothing exists yet in any tenant. There is no datastore, no workflow, no connector and no
+connection. That is deliberate, not a gap.
+
+## 1. The two decisions that came before the tenant
+
+### 1.1 Success criteria (set 2026-11-30)
+
+All six were set or approved on 2026-11-30 and are recorded as D-015. They are what "the detector
+works" means from here on.
+
+- **Backtest recall:** flags at least 70% of the customers who actually churned in the last 12 to 24
+  months, at least once inside the 90 days before they left.
+- **Lead time:** median 90 days between the first at-risk alert and the cancellation or
+  non-renewal, so an AM has time to act. Set 2026-11-30 above the proposed 60. 90 is the smallest
+  step that matches the window the recall measure already uses; if 90 is still too late to save an
+  account, raise it to 120.
+- **False alarms:** at least 75% of the alerts an AM receives are rated worth knowing, so no more
+  than one in four is noise. Measured after the backtest by having AMs blind-review 20 past alerts
+  and mark each one worth knowing or noise.
+- **Coverage:** at least 95% of active customers scored on every run, approved 2026-11-30. A
+  customer that is never scored fails silently, which is worse than no detector.
+- **Explainability:** every at-risk score names its top three drivers, and each driver traces back
+  to a row in the signals table.
+- **Runtime:** a full nightly run in under 30 minutes, and the one-time 12-month backfill completed
+  overnight.
+
+Recall, lead time and false alarms are the three that decide whether this is real. Recall without
+lead time is a postmortem, and a generous lead time with noisy alerts gets muted by week three.
+
+### 1.2 Version control (decided)
+
+Decided 2026-11-30 (D-017): a private GitHub repository at `Documents/GitHub/entech-churnrisk`, with
+OneDrive kept as a snapshot copy rather than the master. Do it before Zach writes the first workflow
+definition, so the history exists from the first build.
+
+Two practical notes. This session has no GitHub connection, so the repository gets created either
+with GitHub connected to a session that can push, or in a one-time setup on Jeff's Mac. And if
+anyone edits the OneDrive copy directly, the two copies can drift; the repository is the master.
+
+## 2. The gate
+
+D-005 is explicit: no code, no Pylon objects, no connections, no deploys until Jeff approves. Jeff
+approved Phase 2 on 2026-11-30 (D-018). That approval covers connecting Entech's systems in Entech's
+tenant and pulling read-only samples to check data quality.
+
+It does not cover publishing workflows, scoring customers or sending anything. That is Phase 3 and
+needs its own approval.
+
+## 3. Zach's sequence, in order
+
+Each step produces one recorded fact. Do them in this order: later steps depend on earlier ones, and
+step 9 cannot start until step 3 has answered whether MRR exists.
+
+1. Sign in to Entech's Pylon tenant with his own account. Confirm he can create workflows and
+   datastores, or identify the administrator who can grant that. Record the tenant name and id, and
+   whether he is owner or builder.
+2. Connect ConnectWise Manage with his own API keys and security role. Read-only is enough at this
+   stage. Record the security role the API member uses, so we know what it can and cannot see.
+3. Pull a small sample from CWM: [5] customers, 12 months of tickets, notes, invoices, agreements
+   and agreement additions, opportunities, sales activities, schedule entries and company notes.
+   Record ticket and note volume per customer, whether AR aging fields populate, and the key
+   question: does an agreement or addition give a clean MRR number per customer?
+4. Connect HubSpot and answer one question, since the second is now closed: can the connector read
+   logged email at all? Its operation list shows calls, meetings, notes and tasks, not email. The
+   ToS question is settled, there is no such property (D-021).
+5. Connect ScalePad. Its operations are invisible until it is connected, so this cannot be planned
+   from here. Record the operation names it exposes, and whether hardware age, warranty and
+   end-of-life share are among them.
+6. SmileBack is not in the Pylon connector catalog, and ScalePad cannot stand in for it (checked
+   2026-12-07). SmileBack now sits under ConnectWise and authenticates with a Client ID and Client
+   Secret, exchanged for a token at the account's /api/token endpoint, so the credential is not a
+   single API key. Two things Zach does now, with no code and no build: generate the Client ID and
+   Secret in SmileBack's API settings, then use SmileBack's own Swagger page to run one dated call
+   reaching back 12 months. That answers the history question inside Phase 2. Building the connector
+   itself waits for Phase 3.
+7. Connect Microsoft 365 for sending. Per D-013 both the AM alerts and the weekly digest go by
+   email. Record which mailbox sends them: Zach's own, or a shared one such as
+   [churn-alerts@entech-domain].
+8. Build the client ID crosswalk for all active customers: CWM company id, HubSpot company id,
+   ScalePad client id, SmileBack company, AM name and email, renewal date and MRR. Start with [20]
+   customers, and record how many fail to match across all sources. Where this has got to on
+   2026-12-14 is in `NOTES.md`: join on the HubSpot `cwm_id` property, never on names.
+9. Pull the churned-customer list for the last 12 to 24 months. Done 2026-12-14 and confirmed by
+   Jeff (D-023): 48 companies, 117 cancelled agreements, exits from 2025-05-08 to 2026-12-08. The
+   test is D-022, a cancellation counts as churn only when nothing live is left standing, so a
+   single cancelled agreement, a replacement or a signed renewal never counts. The list is
+   `entech_departed_customers.xlsx` and is final as the backtest set.
+10. Set consent to auto for the write operations once the automations exist and Zach has approved
+    each one. Pylon defaults writes to ask, and unattended runs refuse ask with no human present.
+    Record each operation approved, for his connection, on the run-as user the automation actually
+    uses.
+
+One correction to the roadmap: it lists six connections including Teams. D-013 chose email for every
+alert, so no Teams connection is needed. Five connections: CWM, HubSpot, ScalePad, SmileBack and
+Microsoft 365.
+
+## 4. What Phase 2 has to answer
+
+Six facts decide the design, and each has to come back as a recorded answer. Five are now closed and
+one remains open:
+
+- ANSWERED 2026-12-07: yes, MRR comes from the product lines of each active agreement's latest
+  closed invoice, not from `billAmount` and not from additions (D-020). One customer reconciled at
+  24,359.02 across three agreements.
+- ANSWERED 2026-12-07: no. Searching the connector's operation names and descriptions for email
+  returns nothing, so logged email cannot be read through it and D-012's fallback holds.
+- CLOSED 2026-12-07: there is no ToS property. All 436 company and 651 contact properties were
+  searched on the live connection and none matches ToS or terms, so Jeff dropped the signal (D-021).
+- ANSWERED 2026-12-07: yes, ScalePad exposes hardware age and warranty. GET
+  /app/v1/assets/hardware/dashboard returns, for one client or the whole account, age bands in
+  completed years since purchase, assets due for replacement, and warranties expired or expiring,
+  each with counts and the window it uses. It needs a paid Lifecycle Manager subscription, which
+  Entech has to confirm, and age bands only exist where purchase dates are populated.
+- OPEN: does SmileBack's API return 12 months of response history?
+- ANSWERED 2026-11-30 (D-016), confirmed 2026-12-11 (D-022) and closed 2026-12-14 (D-023): a churn
+  is a full departure, where nothing live is left standing. A single cancelled agreement does not
+  count, whether the customer replaced the service or simply stopped needing it. The test yields 48
+  companies since December 2024, all confirmed by Jeff, against 96 that cancelled something.
+
+## 5. Who does what
+
+- **Jeff:** approves Phase 2, sets the thresholds, rules on the churn definition, decides version
+  control. No technical work.
+- **Zach:** everything in section 3, inside Entech's tenant, on his own credentials. He is also the
+  execution owner, so every connection the workflows run on is his (D-011).
+- **Agents on this project:** maintain the spine, write the Phase 3 build guide from what Zach
+  records, and review the data samples. They cannot reach Entech's tenant (D-007, D-008), so they
+  cannot build or test anything there.
+
+## 6. Phase 2 is done when
+
+Five connections are live in Entech's tenant and each one has returned real sample data. The
+crosswalk covers every active customer, or the unmatched ones are listed and explained.
+
+The churned-customer list is in hand with an agreed definition. The six unknowns in section 4 are
+answered and marked confirmed with evidence. Success criteria are approved and written into
+`DECISIONS.md`. Version control is settled.
+
+Phase 3 is approved 2026-12-14 (D-024): CWM only, shadow mode, no writes anywhere. The build guide is
+section 8.
+
+## 7. What Phase 3 looks like
+
+Datastore tables for clients, signals, scores, alerts and outcomes. One CWM collector workflow on a
+nightly schedule with a 12-month backfill, computing the numbers deterministically and using a judge
+step only for text. A scoring workflow built from the Pylon template `client-health-churn-risk-score`.
+A weekly digest to Jeff alone. Then a backtest against the known churners, tuning, and only after
+that the HubSpot, SmileBack and ScalePad collectors, live alerts, the Library dashboard page, and
+eventually the calibration loop that makes it genuinely predictive.
+
+## 8. Phase 3 build guide (approved 2026-12-14)
+
+Jeff approved Phase 3 on 2026-12-14 (D-024), scoped to ConnectWise only, in shadow mode, with no
+writes anywhere. Zach builds it inside Entech's tenant. This section is what he builds, in what
+order, and how we will know it worked.
+
+### 8.1 In and out of scope
+
+In: five datastore tables, one CWM collector on a nightly schedule with a 12-month backfill, one
+deterministic score, a weekly email to Jeff, and a backtest against the 48 confirmed departures. Out:
+any write to CWM, any contact with a customer, any alert to an account manager, and the HubSpot,
+ScalePad and SmileBack collectors. Those arrive only after the backtest shows the thing actually
+flags real churn.
+
+### 8.2 The five tables
+
+`clients`: one row per customer, keyed on the CWM company id, with name, identifier, account manager
+and MRR. `signals`: one row per customer per signal per run, carrying its value, the date observed,
+the source system, and a reference to the row it was computed from. `scores`: one row per customer
+per run, with the score, the band, and the three drivers that produced it. `alerts`: one row per
+customer flagged red or amber, with the date it was first flagged and its drivers. `outcomes`: one
+row per customer that left, with the date and the CWM reference. Signals carries the evidence trail
+the explainability criterion depends on, so a driver that cannot point at a signals row is not
+allowed into a score.
+
+### 8.3 The collector
+
+It reads agreements of every status, the invoices behind each active agreement with their product
+lines, tickets and their notes, and the company record. MRR follows D-020: the product lines of each
+active agreement's latest closed invoice, summed per customer, with a tolerance against the stated
+invoice total because one invoice's lines came to 19,100.56 against a stated 19,088.94. The signals
+it computes per customer per run: MRR and its month-on-month change, ticket volume trend over 90
+days, tickets left without a reply, time since the last invoice, time since the account manager's
+last logged activity, agreement end date proximity, and aged balance if the AR fields populate once
+AR aging is confirmed.
+
+The backfill runs the same code path as the nightly schedule, one customer at a time, so the backtest
+measures the workflow that will actually run and not a script written for the test.
+
+### 8.4 The score, and what shadow mode means
+
+The number is computed deterministically from the signals, so the same inputs always produce the same
+score and any score can be explained a month later. A judge step is used only for text, turning note
+and ticket language into a short label and citing the rows it read; it never touches the number.
+Three bands, red, amber and green, with cut-offs set from the backtest rather than guessed. In shadow
+mode the scores and bands are written to the tables and visible to Jeff alone. Nothing is emailed to
+an account manager and nothing is written back to CWM.
+
+### 8.5 The weekly digest
+
+One email each Monday to Jeff, listing the customers that moved into red or amber that week with
+their three drivers and the date each was first flagged. It is the only part of Phase 3 that leaves
+the tenant, which is why it is built last, and it goes from Zach's own mailbox until Zach records the
+shared one in step 7.
+
+### 8.6 The backtest
+
+Run the backfill over the 12 months ending 2026-12-08 for the 48 departed companies and for a control
+group of customers who stayed. Then measure the three things D-015 set: recall, meaning the share of
+the 48 flagged at least once inside the 90 days before they left, against a target of 70%; median
+lead time from first flag to exit, against 90 days; and the number of alerts per account manager,
+which decides whether anyone will read them. Then Jeff and one account manager blind-review 20 past
+alerts and mark each worth knowing or noise, against the 75% false alarm criterion. Tune the cut-offs
+once, rerun, and record the result in `DECISIONS.md` whether it passes or not.
+
+### 8.7 Order of work
+
+1. Create the five tables.
+2. Build the collector and run it for one customer, checking the MRR by hand against that customer's
+   invoice.
+3. Run it across the 48 departed companies and 20 active ones.
+4. Add the score and write the drivers.
+5. Backtest and tune.
+6. Build the digest last.
+
+Each step ends with a number Zach records, so a failure shows up at the step that caused it rather
+than at the end.
+
+### 8.8 Phase 3 is done when
+
+The nightly run scores at least 95% of active customers in under 30 minutes. The backtest meets the
+recall and lead time targets, or falls short and the shortfall is written into `DECISIONS.md` with a
+decision about what changes. And the digest arrives with Jeff on two consecutive Mondays, listing
+real customers whose drivers can be traced back to a signals row.
