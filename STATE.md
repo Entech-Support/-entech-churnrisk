@@ -39,7 +39,9 @@ Zach builds `PHASE2-KICKOFF.md` section 8 in Entech's tenant, in the order at 8.
 4. Build in the order at section 8.7: the five tables, the collector checked by hand on one customer,
    then the 48 departed plus 20 active, then the score, then the backtest and tuning, digest last. The
    five tables are specified column by column in section 8.10, with Pylon types and business keys, so
-   step 1 is create-as-written.
+   step 1 is create-as-written. Section 8.11 specifies the collector's seven reads and the eight signal
+   formulas, so step 2 is build-as-written once two facts are confirmed on the first customer: where the
+   account manager sits, and whether cw_finance_get_invoice returns product lines.
 5. Crosswalk and its duplicate rule are drafted: `entech_hubspot_crosswalk.xlsx` for the data, D-025
    and section 8.9 of `PHASE2-KICKOFF.md` for the rule. Join on `cwm_id`, never on names. 542 of 1,541
    active customers have a HubSpot record and 999 do not; 33 of the 48 departed have one. Applying the
@@ -96,3 +98,4 @@ Append one line per session: date, what was done, where it left off.
 - 2026-12-14: Crosswalk finished for all 1,541 active customers (542 matched on `cwm_id`, 999 without a HubSpot record, 153 duplicate cwm_ids). Next: rename the repository, close SmileBack and the sending mailbox, then section 8.7 step 1.
 - 2026-12-14: Duplicate rule drafted as D-025 and section 8.9; applied to the 12 active duplicates, 541 of 1,541 join to HubSpot and one stays ambiguous. Next: Jeff or Zach confirms D-025, then section 8.7 step 1.
 - 2026-12-14: Sections 8.9 (the cwm_id duplicate rule, D-025) and 8.10 (the five tables, column by column with Pylon types) written. Next: Zach creates the tables from 8.10, then the collector on one customer.
+- 2026-12-14: Section 8.11 written: seven bulk reads, eight signal formulas with their null conditions, and the unrated band for a thin read. Next: Zach creates the tables (8.10), then builds the collector (8.11) and checks MRR by hand on one customer.

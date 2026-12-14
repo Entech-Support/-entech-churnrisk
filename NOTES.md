@@ -315,3 +315,18 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   `number` and never an `integer`, because cents matter, and every id is `text`.
 - 2026-12-14 (written, section 8.10): the five tables are specified column by column with their Pylon
   types and each table's business key, so section 8.7 step 1 is now a create-as-written job.
+- 2026-12-14 (confirmed, the ConnectWise connector's own operation schemas): `cw_finance_list_invoices`
+  carries id, invoiceNumber, type, status, company, billToCompany, date, dueDate, total, subtotal,
+  salesTax, balance, payments and the agreement, project and ticket links, but **no product lines**. The
+  product lines D-020 reads therefore have to come from `cw_finance_get_invoice` on the invoices that
+  feed MRR, one call each. Confirm on the first customer that the lines come back on that call.
+- 2026-12-14 (confirmed, same read, and it changes the spec): the company record's fields are id,
+  identifier, name, status, the address block, phoneNumber, website, territory, market, accountNumber,
+  defaultContact, site, deletedFlag, lastUpdated, updatedBy, dateEntered, enteredBy. **There is no
+  account manager field.** So the AM is either a custom field reached with `customFieldConditions` or
+  the ticket owner, and which one has to be recorded on the first customer before
+  `days_since_am_activity` can be computed at all.
+- 2026-12-14 (written, section 8.11): the collector's seven bulk reads and the eight signal keys are
+  specified, each with its formula, the read it comes from, and the exact condition under which it
+  writes null instead of zero. A customer with fewer than six of the eight signals is written with band
+  `unrated` rather than scored, so a thin read cannot pass as a confident green.
