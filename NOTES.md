@@ -121,7 +121,7 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   three agreements (Zach's own calculation), is 2,599.44 higher than the same three computed from
   their additions, 21,660.58. Two of the three reconcile to the cent (2,015.33 and 3,254.75). The
   whole gap sits on the managed services agreement, where the screen implies 18,989.94 against
-  16,390.50 from its fifteen addition lines. Sixteen filter and valuation combinations were tested
+  16,389.94 from its fifteen addition lines. Sixteen filter and valuation combinations were tested
   against those lines, including gross seats, included seats and every status, and none reproduces
   the screen figure, so its source is still unexplained. Candidate causes: three lines carry a
   quantity but a zero extended price (21 server seats, 223 Huntress endpoints, 135 EBPP units), or
@@ -132,7 +132,7 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   99.00 more than the same three agreements show on the agreement list, the difference being one
   workstation true-up. The managed services invoice carries 14 product lines, two of which (data
   protection at 2,453.06 and workstation backup at 158.00) are not in the agreement's additions at
-  all. The invoice is therefore the only source that reproduces what the customer is actually billed.
+  all.
 - **HubSpot** (`hubspot`, Synthreo-hosted): CRM objects (companies, contacts, deals, tickets,
   owners, pipelines, properties) and engagements: calls, meetings, notes, tasks, with search.
   **Gap:** no operation for email engagements, marketing email events, link clicks or website
@@ -293,3 +293,13 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   The crosswalk is `entech_hubspot_crosswalk.xlsx`.
 - 2026-12-14 (data quality, full active book): 153 `cwm_id` values are carried by more than one
   HubSpot company record, so a join on that number needs a duplicate rule before it is trusted.
+- 2026-12-14 (rule drafted, D-025, section 8.9 of `PHASE2-KICKOFF.md`): a customer joins to HubSpot on
+  its CWM id alone. Where several HubSpot companies carry one id, a single record that proves identity
+  (domain equal to the CWM website host, or a name equal after normalizing) is taken; several that
+  prove it mean the customer exists twice and all are read as one; none that prove it means no join and
+  the client is marked ambiguous. Newest-modified wins is ruled out: for CWM id 36034 (Avast Business
+  (V)) the three records are Alzheimer's Germ Quest, Paper Airplanes and The CREST Network, so it would
+  attach a different organization's activity to the customer.
+- 2026-12-14 (confirmed, applied to the 12 active duplicates): nine resolve on a tie-breaker,
+  Depend-O-Drain and Silver Rock Enterprises are one customer twice, and Avast Business (V) stays
+  ambiguous. HubSpot signals therefore reach 541 of 1,541 active customers.

@@ -432,3 +432,29 @@ may be built from a Proposed entry until the operator approves it and its status
 - Cost: The detector stays unproven until the backtest runs, and the weekly digest is the only part
   that leaves the tenant. HubSpot, ScalePad and SmileBack signals are absent from the first scores, so
   recall has a ceiling until those collectors arrive.
+
+### D-025: Joining a customer to HubSpot when two records carry one CWM id
+- Date: 2026-12-14
+- Type: Design ruling (agent, drafted for operator sign-off)
+- Status: Proposed. The collector's join depends on it, so Jeff or Zach should confirm or reverse it
+  before the HubSpot collector is built.
+- Decision: A customer joins to HubSpot on its CWM id alone, exactly as stored, with archived records
+  excluded. Where one HubSpot company carries the id, that is the match. Where several do and exactly
+  one proves it is the customer, by a domain equal to the CWM website host or a name equal after
+  normalizing case, punctuation and legal suffixes, that one is the match and the others are listed as
+  mis-keyed. Where several carry it and more than one proves it, the customer exists twice in HubSpot:
+  all of them are read, their activity is attributed to the one customer, and the pair is queued for a
+  merge. Where none proves it, there is no join: the client is marked ambiguous, scores on ConnectWise
+  alone, and its candidate records are listed for a human. Every client row carries `match_status`
+  (matched, ambiguous or missing), a HubSpot id only when matched, and candidate ids when ambiguous.
+  No branch takes the newest record, and no branch matches on names alone.
+- Over: Taking the most recently modified record, the rule first proposed in `NOTES.md` on 2026-12-14,
+  and fuzzy name matching.
+- Why: Twelve of the 542 matched active customers have a CWM id carried by more than one HubSpot
+  company, and the records are usually different organizations. CWM id 36034 (Avast Business (V)) is
+  carried by Alzheimer's Germ Quest, Paper Airplanes and The CREST Network, so newest-modified would
+  attach whichever was touched last in HubSpot to a customer that is none of them. Nine of the twelve
+  resolve on a domain or name tie-breaker; Depend-O-Drain and Silver Rock Enterprises are one customer
+  twice; Avast Business (V) cannot be joined at all.
+- Cost: HubSpot signals reach 541 of the 1,541 active customers rather than 542, and 1,000 score on
+  ConnectWise alone. Two merges and one cleared id in HubSpot would recover the gap.

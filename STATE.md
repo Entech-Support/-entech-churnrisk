@@ -38,10 +38,11 @@ Zach builds `PHASE2-KICKOFF.md` section 8 in Entech's tenant, in the order at 8.
 3. Record which mailbox sends the Monday digest: Zach's own, or a shared one.
 4. Build in the order at section 8.7: the five tables, the collector checked by hand on one customer,
    then the 48 departed plus 20 active, then the score, then the backtest and tuning, digest last.
-5. Crosswalk: done for the active book on 2026-12-14 (`entech_hubspot_crosswalk.xlsx`). Join on
-   `cwm_id`, never on names. 542 of 1,541 active customers have a HubSpot record and 999 do not; 33 of
-   the 48 departed have one. 153 cwm_id values are duplicated across HubSpot records, so a duplicate
-   rule is still needed before the HubSpot collector is built.
+5. Crosswalk and its duplicate rule are drafted: `entech_hubspot_crosswalk.xlsx` for the data, D-025
+   and section 8.9 of `PHASE2-KICKOFF.md` for the rule. Join on `cwm_id`, never on names. 542 of 1,541
+   active customers have a HubSpot record and 999 do not; 33 of the 48 departed have one. Applying the
+   rule to the 153 duplicated ids leaves 541 joinable and one ambiguous (Avast Business (V)). D-025 is
+   marked Proposed and waits on Jeff or Zach to confirm it.
 
 ## Blockers
 
@@ -91,3 +92,4 @@ Append one line per session: date, what was done, where it left off.
 - 2026-12-14: 48 departures confirmed as the backtest set (D-023), spreadsheet handed over. Next: SmileBack history.
 - 2026-12-14: Phase 3 approved, CWM only, shadow mode (D-024); build guide written as section 8. Crosswalk started: join on `cwm_id`, 33 of 48 departed matched. Next: create the repository, close SmileBack and the sending mailbox, then build section 8.7 step 1.
 - 2026-12-14: Crosswalk finished for all 1,541 active customers (542 matched on `cwm_id`, 999 without a HubSpot record, 153 duplicate cwm_ids). Next: rename the repository, close SmileBack and the sending mailbox, then section 8.7 step 1.
+- 2026-12-14: Duplicate rule drafted as D-025 and section 8.9; applied to the 12 active duplicates, 541 of 1,541 join to HubSpot and one stays ambiguous. Next: Jeff or Zach confirms D-025, then section 8.7 step 1.
