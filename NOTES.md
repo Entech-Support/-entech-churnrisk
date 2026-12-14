@@ -303,3 +303,13 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
 - 2026-12-14 (confirmed, applied to the 12 active duplicates): nine resolve on a tie-breaker,
   Depend-O-Drain and Silver Rock Enterprises are one customer twice, and Avast Business (V) stays
   ambiguous. HubSpot signals therefore reach 541 of 1,541 active customers.
+- 2026-12-14 (confirmed, Pylon build guide persistence section and the datastore tools' schemas): a
+  datastore table is created with `datastore_create_table`, taking a `databaseId`, a table name and
+  `columns` as a list of `{name, type}`. The datalake type enum is `binary, blob, bool, datetime, file,
+  integer, json, list, number, picture, reference, text`, and a column with no type given is text.
+  Reads and writes outside a workflow go through `datastore_query_sql` and `datastore_execute_sql`,
+  which is DuckDB SQL. Inside a workflow it is the datastore node, with `op='upsert'` by business key,
+  `op='lookup'` with `on_match='drop'` and `op='claim'`. Consequence for this project: MRR is a
+  `number` and never an `integer`, because cents matter, and every id is `text`.
+- 2026-12-14 (written, section 8.10): the five tables are specified column by column with their Pylon
+  types and each table's business key, so section 8.7 step 1 is now a create-as-written job.
