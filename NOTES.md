@@ -285,3 +285,11 @@ All confirmed by reading the Pylon MCP build guide and connector listings unless
   (Note)`), read in two pages of the CWM company list. HubSpot's company list is larger than 2,000 and
   was only partly read, so the active-book side of the crosswalk needs either the remaining pages or the
   same cwm_id search run in batches of about 48 ids.
+- 2026-12-14 (confirmed, completed for the whole active book): 542 of the 1,541 active CWM companies
+  (35.2%) have a HubSpot company carrying their `cwm_id`; 999 have none. The HubSpot IN filter on a
+  search accepts at most 100 values, so the active book was covered in 13 batched searches of 100 ids
+  each, after 8,000 HubSpot companies had been read in pages of 1,000. A customer with no HubSpot
+  record cannot carry HubSpot signals at all, so those 999 score on CWM alone until a record exists.
+  The crosswalk is `entech_hubspot_crosswalk.xlsx`.
+- 2026-12-14 (data quality, full active book): 153 `cwm_id` values are carried by more than one
+  HubSpot company record, so a join on that number needs a duplicate rule before it is trusted.
